@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guest Discovery Hub - The Opportunity Room</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .score-bar { transition: width 0.8s ease-in-out; }
+        .pulse-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold">Guest Discovery Hub</h1>
+                    <p class="text-blue-100 mt-1">The Opportunity Room Podcast</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="bg-white/20 px-4 py-2 rounded-lg">
+                        <span class="text-sm">Active Searches: </span>
+                        <span class="font-semibold" id="activeSearches">3</span>
+                    </div>
+                    <div class="bg-white/20 px-4 py-2 rounded-lg">
+                        <span class="text-sm">Prospects: </span>
+                        <span class="font-semibold" id="totalProspects">47</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Search & Discovery Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">🔍 Discover New Guests</h2>
+           
+            <div class="grid md:grid-cols-3 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Industry/Topic</label>
+                    <select id="industrySelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Select Industry</option>
+                        <option value="entrepreneurship">Entrepreneurship</option>
+                        <option value="technology">Technology</option>
+                        <option value="finance">Finance & Investment</option>
+                        <option value="marketing">Marketing & Sales</option>
+                        <option value="leadership">Leadership</option>
+                        <option value="innovation">Innovation</option>
+                    </select>
+                </div>
+               
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Minimum Followers</label>
+                    <select id="followersSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="1000">1K+</option>
+                        <option value="10000" selected>10K+</option>
+                        <option value="50000">50K+</option>
+                        <option value="100000">100K+</option>
+                        <option value="500000">500K+</option>
+                    </select>
+                </div>
+               
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                    <input type="text" id="locationInput" placeholder="Any location" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+            </div>
+           
+            <div class="flex space-x-4">
+                <button onclick="searchGuests()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    Search Prospects
+                </button>
+                <button onclick="toggleAutoSearch()" id="autoSearchBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">
+                    🤖 Auto-Search: OFF
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Dashboard -->
+        <div class="grid lg:grid-cols-3 gap-8">
+            <!-- Guest Prospects List -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-semibold text-gray-800">🎯 Top Prospects</h2>
+                        <div class="flex space-x-2">
+                            <button onclick="sortProspects('score')" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-colors">Score</button>
+                            <button onclick="sortProspects('relevance')" class="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors">Relevance</button>
+                            <button onclick="sortProspects('recent')" class="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors">Recent</button>
+                        </div>
+                    </div>
+                   
+                    <div id="prospectsList" class="space-y-4">
+                        <!-- Prospects will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="space-y-6">
+                <!-- Quick Stats -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">📊 Quick Stats</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">High Priority</span>
+                            <span class="font-semibold text-green-600" id="highPriorityCount">12</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Contacted</span>
+                            <span class="font-semibold text-blue-600" id="contactedCount">8</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Scheduled</span>
+                            <span class="font-semibold text-purple-600" id="scheduledCount">3</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Response Rate</span>
+                            <span class="font-semibold text-orange-600">67%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Outreach Templates -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">✉️ Quick Outreach</h3>
+                    <div class="space-y-3">
+                        <button onclick="openTemplate('initial')" class="w-full text-left p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
+                            <div class="font-medium text-gray-800">Initial Contact</div>
+                            <div class="text-sm text-gray-600">First outreach template</div>
+                        </button>
+                        <button onclick="openTemplate('followup')" class="w-full text-left p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
+                            <div class="font-medium text-gray-800">Follow-up</div>
+                            <div class="text-sm text-gray-600">Second contact attempt</div>
+                        </button>
+                        <button onclick="openTemplate('scheduling')" class="w-full text-left p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
+                            <div class="font-medium text-gray-800">Scheduling</div>
+                            <div class="text-sm text-gray-600">Interview scheduling</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">🔔 Recent Activity</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot"></div>
+                            <span class="text-gray-600">New prospect found: Sarah Chen</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <span class="text-gray-600">Email sent to Mike Rodriguez</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-purple-500 rounded-full"></div>
+                            <span class="text-gray-600">Interview scheduled with Alex Kim</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prospect Detail Modal -->
+    <div id="prospectModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-800" id="modalName">Prospect Details</h2>
+                    <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+               
+                <div id="modalContent">
+                    <!-- Modal content will be populated here -->
+                </div>
+               
+                <div class="flex space-x-4 mt-6">
+                    <button onclick="sendOutreach()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Send Outreach Email
+                    </button>
+                    <button onclick="scheduleInterview()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Schedule Interview
+                    </button>
+                    <button onclick="addToFavorites()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Add to Favorites
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Modal -->
+    <div id="templateModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-2xl w-full">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-800" id="templateTitle">Email Template</h2>
+                    <button onclick="closeTemplateModal()" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+               
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Subject Line</label>
+                    <input type="text" id="emailSubject" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+               
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email Content</label>
+                    <textarea id="emailContent" rows="8" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                </div>
+               
+                <div class="flex space-x-4">
+                    <button onclick="sendTemplateEmail()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Send Email
+                    </button>
+                    <button onclick="saveTemplate()" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Save Template
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data for demonstration
+        let prospects = [
+            {
+                id: 1,
+                name: "Sarah Chen",
+                title: "CEO & Founder",
+                company: "TechFlow Solutions",
+                industry: "Technology",
+                followers: 45000,
+                score: 92,
+                relevance: "High",
+                location: "San Francisco, CA",
+                bio: "Serial entrepreneur with 3 successful exits. Expert in AI and machine learning applications for business.",
+                recentActivity: "Published article on AI trends",
+                contactInfo: "sarah@techflow.com",
+                status: "New",
+                tags: ["AI", "Entrepreneurship", "Leadership"]
+            },
+            {
+                id: 2,
+                name: "Marcus Johnson",
+                title: "Investment Partner",
+                company: "Venture Capital Group",
+                industry: "Finance",
+                followers: 78000,
+                score: 88,
+                relevance: "High",
+                location: "New York, NY",
+                bio: "20+ years in venture capital. Led investments in 50+ startups with $2B+ in exits.",
+                recentActivity: "Spoke at FinTech Summit",
+                contactInfo: "marcus@vcgroup.com",
+                status: "Contacted",
+                tags: ["Venture Capital", "Startups", "Finance"]
+            },
+            {
+                id: 3,
+                name: "Dr. Emily Rodriguez",
+                title: "Innovation Director",
+                company: "Global Health Initiative",
+                industry: "Healthcare",
+                followers: 32000,
+                score: 85,
+                relevance: "Medium",
+                location: "Boston, MA",
+                bio: "Leading healthcare innovation with focus on digital health solutions and patient outcomes.",
+                recentActivity: "Launched new health app",
+                contactInfo: "emily@ghi.org",
+                status: "Scheduled",
+                tags: ["Healthcare", "Innovation", "Digital Health"]
+            }
+        ];
+
+        let autoSearchEnabled = false;
+        let currentSort = 'score';
+
+        function searchGuests() {
+            const industry = document.getElementById('industrySelect').value;
+            const followers = document.getElementById('followersSelect').value;
+            const location = document.getElementById('locationInput').value;
+
+            // Simulate search with loading state
+            const searchBtn = event.target;
+            const originalText = searchBtn.innerHTML;
+            searchBtn.innerHTML = '<svg class="animate-spin w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Searching...';
+            searchBtn.disabled = true;
+
+            setTimeout(() => {
+                // Add new prospects based on search criteria
+                const newProspects = generateNewProspects(industry, followers, location);
+                prospects = [...prospects, ...newProspects];
+                renderProspects();
+                updateStats();
+               
+                searchBtn.innerHTML = originalText;
+                searchBtn.disabled = false;
+               
+                // Show success message
+                showNotification(`Found ${newProspects.length} new prospects!`, 'success');
+            }, 2000);
+        }
+
+        function generateNewProspects(industry, followers, location) {
+            const names = ["Alex Kim", "Jordan Smith", "Taylor Brown", "Casey Wilson", "Morgan Davis"];
+            const companies = ["InnovateCorp", "NextGen Solutions", "Future Dynamics", "Growth Partners", "Success Ventures"];
+            const titles = ["Founder & CEO", "VP of Strategy", "Head of Innovation", "Managing Partner", "Chief Growth Officer"];
+           
+            return names.slice(0, 2).map((name, index) => ({
+                id: prospects.length + index + 1,
+                name: name,
+                title: titles[index],
+                company: companies[index],
+                industry: industry || "Technology",
+                followers: parseInt(followers) + Math.floor(Math.random() * 20000),
+                score: 75 + Math.floor(Math.random() * 20),
+                relevance: Math.random() > 0.5 ? "High" : "Medium",
+                location: location || "Various",
+                bio: `Experienced professional in ${industry || "technology"} with proven track record of success.`,
+                recentActivity: "Recently active on social media",
+                contactInfo: `${name.toLowerCase().replace(' ', '.')}@${companies[index].toLowerCase()}.com`,
+                status: "New",
+                tags: [industry || "Technology", "Leadership", "Growth"]
+            }));
+        }
+
+        function toggleAutoSearch() {
+            autoSearchEnabled = !autoSearchEnabled;
+            const btn = document.getElementById('autoSearchBtn');
+            btn.innerHTML = autoSearchEnabled ? '🤖 Auto-Search: ON' : '🤖 Auto-Search: OFF';
+            btn.className = autoSearchEnabled ?
+                'bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors' :
+                'bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors';
+           
+            if (autoSearchEnabled) {
+                showNotification('Auto-search enabled! New prospects will be found automatically.', 'info');
+                // Simulate periodic auto-search
+                setTimeout(() => {
+                    if (autoSearchEnabled) {
+                        const newProspect = generateNewProspects('entrepreneurship', '10000', '')[0];
+                        prospects.unshift(newProspect);
+                        renderProspects();
+                        updateStats();
+                        showNotification(`Auto-search found: ${newProspect.name}`, 'success');
+                    }
+                }, 10000);
+            }
+        }
+
+        function sortProspects(sortBy) {
+            currentSort = sortBy;
+            switch(sortBy) {
+                case 'score':
+                    prospects.sort((a, b) => b.score - a.score);
+                    break;
+                case 'relevance':
+                    prospects.sort((a, b) => {
+                        const relevanceOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                        return relevanceOrder[b.relevance] - relevanceOrder[a.relevance];
+                    });
+                    break;
+                case 'recent':
+                    prospects.sort((a, b) => b.id - a.id);
+                    break;
+            }
+            renderProspects();
+        }
+
+        function renderProspects() {
+            const container = document.getElementById('prospectsList');
+            container.innerHTML = prospects.map(prospect => `
+                <div class="border border-gray-200 rounded-lg p-4 card-hover cursor-pointer" onclick="openProspectModal(${prospect.id})">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-3 mb-2">
+                                <h3 class="text-lg font-semibold text-gray-800">${prospect.name}</h3>
+                                <span class="px-2 py-1 text-xs rounded-full ${getStatusColor(prospect.status)}">${prospect.status}</span>
+                                <span class="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded-full">${prospect.relevance} Relevance</span>
+                            </div>
+                            <p class="text-gray-600 mb-1">${prospect.title} at ${prospect.company}</p>
+                            <p class="text-sm text-gray-500 mb-2">${prospect.location} • ${prospect.followers.toLocaleString()} followers</p>
+                            <p class="text-sm text-gray-700 mb-3">${prospect.bio}</p>
+                            <div class="flex flex-wrap gap-1">
+                                ${prospect.tags.map(tag => `<span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded">${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="ml-4 text-right">
+                            <div class="text-2xl font-bold text-green-600 mb-1">${prospect.score}</div>
+                            <div class="text-xs text-gray-500 mb-2">Match Score</div>
+                            <div class="w-16 bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full score-bar" style="width: ${prospect.score}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'New': return 'bg-green-100 text-green-800';
+                case 'Contacted': return 'bg-blue-100 text-blue-800';
+                case 'Scheduled': return 'bg-purple-100 text-purple-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function openProspectModal(id) {
+            const prospect = prospects.find(p => p.id === id);
+            if (!prospect) return;
+
+            document.getElementById('modalName').textContent = prospect.name;
+            document.getElementById('modalContent').innerHTML = `
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold text-gray-800 mb-2">Professional Info</h4>
+                        <p class="text-gray-600 mb-1"><strong>Title:</strong> ${prospect.title}</p>
+                        <p class="text-gray-600 mb-1"><strong>Company:</strong> ${prospect.company}</p>
+                        <p class="text-gray-600 mb-1"><strong>Industry:</strong> ${prospect.industry}</p>
+                        <p class="text-gray-600 mb-1"><strong>Location:</strong> ${prospect.location}</p>
+                        <p class="text-gray-600 mb-3"><strong>Followers:</strong> ${prospect.followers.toLocaleString()}</p>
+                       
+                        <h4 class="font-semibold text-gray-800 mb-2">Contact Info</h4>
+                        <p class="text-gray-600 mb-1"><strong>Email:</strong> ${prospect.contactInfo}</p>
+                        <p class="text-gray-600 mb-3"><strong>Status:</strong> <span class="px-2 py-1 text-xs rounded-full ${getStatusColor(prospect.status)}">${prospect.status}</span></p>
+                    </div>
+                   
+                    <div>
+                        <h4 class="font-semibold text-gray-800 mb-2">Match Analysis</h4>
+                        <div class="mb-3">
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-600">Overall Score</span>
+                                <span class="text-sm font-semibold">${prospect.score}/100</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: ${prospect.score}%"></div>
+                            </div>
+                        </div>
+                       
+                        <p class="text-gray-600 mb-3"><strong>Relevance:</strong> ${prospect.relevance}</p>
+                        <p class="text-gray-600 mb-3"><strong>Recent Activity:</strong> ${prospect.recentActivity}</p>
+                       
+                        <h4 class="font-semibold text-gray-800 mb-2">Tags</h4>
+                        <div class="flex flex-wrap gap-1">
+                            ${prospect.tags.map(tag => `<span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+               
+                <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                    <h4 class="font-semibold text-gray-800 mb-2">Bio</h4>
+                    <p class="text-gray-700">${prospect.bio}</p>
+                </div>
+            `;
+           
+            document.getElementById('prospectModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('prospectModal').classList.add('hidden');
+        }
+
+        function openTemplate(type) {
+            const templates = {
+                initial: {
+                    title: "Initial Contact Template",
+                    subject: "Invitation to be featured on The Opportunity Room Podcast",
+                    content: `Hi [Name],
+
+I hope this message finds you well. I'm reaching out from The Opportunity Room podcast, where we feature successful entrepreneurs and business leaders sharing their insights and experiences.
+
+I came across your work at [Company] and was impressed by [specific achievement/recent activity]. Your expertise in [relevant area] would be incredibly valuable to our audience of aspiring entrepreneurs and business professionals.
+
+Would you be interested in being a guest on our podcast? The interview would be about 45-60 minutes and can be conducted remotely at your convenience.
+
+I'd love to discuss this opportunity further. Are you available for a brief call this week?
+
+Best regards,
+[Your Name]
+The Opportunity Room Podcast`
+                },
+                followup: {
+                    title: "Follow-up Template",
+                    subject: "Following up: Podcast invitation for The Opportunity Room",
+                    content: `Hi [Name],
+
+I wanted to follow up on my previous message about being a guest on The Opportunity Room podcast.
+
+I understand you're incredibly busy, but I believe your insights on [specific topic] would resonate strongly with our audience. The interview process is designed to be as convenient as possible for you.
+
+If you're interested, I'd be happy to send over some sample questions and more details about the format.
+
+Would you have 10 minutes for a quick call to discuss?
+
+Best regards,
+[Your Name]`
+                },
+                scheduling: {
+                    title: "Scheduling Template",
+                    subject: "Let's schedule your interview for The Opportunity Room",
+                    content: `Hi [Name],
+
+Thank you for agreeing to be a guest on The Opportunity Room podcast! I'm excited to have you share your expertise with our audience.
+
+Here are the next steps:
+
+1. Interview Duration: 45-60 minutes
+2. Format: Remote via Zoom
+3. Topics: [List key topics to discuss]
+
+I have the following time slots available:
+- [Date/Time Option 1]
+- [Date/Time Option 2]
+- [Date/Time Option 3]
+
+Please let me know which works best for you, or suggest alternative times.
+
+I'll send over the questions and technical details once we confirm the time.
+
+Looking forward to our conversation!
+
+Best regards,
+[Your Name]`
+                }
+            };
+
+            const template = templates[type];
+            document.getElementById('templateTitle').textContent = template.title;
+            document.getElementById('emailSubject').value = template.subject;
+            document.getElementById('emailContent').value = template.content;
+            document.getElementById('templateModal').classList.remove('hidden');
+        }
+
+        function closeTemplateModal() {
+            document.getElementById('templateModal').classList.add('hidden');
+        }
+
+        function sendOutreach() {
+            showNotification('Outreach email sent successfully!', 'success');
+            closeModal();
+        }
+
+        function scheduleInterview() {
+            showNotification('Interview scheduling link sent!', 'success');
+            closeModal();
+        }
+
+        function addToFavorites() {
+            showNotification('Added to favorites!', 'success');
+        }
+
+        function sendTemplateEmail() {
+            showNotification('Email sent successfully!', 'success');
+            closeTemplateModal();
+        }
+
+        function saveTemplate() {
+            showNotification('Template saved!', 'success');
+        }
+
+        function updateStats() {
+            document.getElementById('totalProspects').textContent = prospects.length;
+            document.getElementById('highPriorityCount').textContent = prospects.filter(p => p.relevance === 'High').length;
+            document.getElementById('contactedCount').textContent = prospects.filter(p => p.status === 'Contacted').length;
+            document.getElementById('scheduledCount').textContent = prospects.filter(p => p.status === 'Scheduled').length;
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white z-50 ${
+                type === 'success' ? 'bg-green-500' :
+                type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+            }`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            renderProspects();
+            updateStats();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96f2092d60b77091',t:'MTc1NTE5MTExMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
